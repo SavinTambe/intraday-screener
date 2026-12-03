@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+logs/
+reports/
+bhavcopy/
+email_config.ini
+kite_config.ini
+kite_instruments_NSE.csv
+Intraday Filter.html
+intraday_filter.csv

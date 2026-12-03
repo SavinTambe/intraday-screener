@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1116">
+<title>Intraday Screener</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#0e1116;--card:#161b22;--card2:#1c222b;--fg:#e8ebf0;--mut:#8d96a5;--line:#262d38;--up:#2fbf71;--dn:#f0605a;--warn:#e7a93b;--acc:#5b8cff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:rgba(14,17,22,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+.top{display:flex;align-items:center;gap:8px}
+.top h1{font-size:17px;margin:0;flex:1;letter-spacing:.2px}
+.badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:20px;background:var(--card2);color:var(--mut);letter-spacing:.5px}
+.badge.live{background:rgba(47,191,113,.15);color:var(--up)}
+.iconbtn{background:none;border:0;color:var(--fg);font-size:20px;padding:6px;cursor:pointer}
+.meta{color:var(--mut);font-size:12.5px;margin-top:4px}
+.meta b{color:var(--fg);font-weight:600}
+.scanbar{display:flex;gap:8px;margin-top:10px}
+.btn{flex:1;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:10px;padding:10px;font-weight:600;font-size:14px;cursor:pointer}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn:disabled{opacity:.55}
+.status{font-size:12.5px;color:var(--mut);margin-top:8px;min-height:16px}
+.status.err{color:var(--dn)}.status.ok{color:var(--up)}
+main{padding:12px 12px calc(28px + env(safe-area-inset-bottom))}
+.banner{border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:10px;border:1px solid var(--line);background:var(--card)}
+.banner.err{border-color:rgba(240,96,90,.5);color:#ffb3ae}
+.banner.warn{border-color:rgba(231,169,59,.5);color:#f3cf8a}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.stat span{display:block;color:var(--mut);font-size:11px}.stat b{font-size:15px}
+.chips{display:flex;gap:6px;overflow-x:auto;margin:4px 0 10px;padding-bottom:2px}
+.chip{white-space:nowrap;border:1px solid var(--line);background:var(--card);color:var(--mut);border-radius:20px;padding:6px 12px;font-size:13px;cursor:pointer}
+.chip.on{background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.row1{display:flex;align-items:baseline;gap:8px}
+.rank{color:var(--mut);font-size:12px;min-width:18px}
+.sym{font-weight:700;font-size:16px;color:var(--fg);text-decoration:none}
+.chg{margin-left:auto;font-weight:600;font-size:14px}
+.up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut)}
+.action{margin:6px 0 8px;font-weight:650;font-size:14px}
+.action.buy{color:var(--up)}.action.sell{color:var(--dn)}.action.wait{color:var(--warn)}.action.skip{color:var(--mut)}
+.lv{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.lv div{background:var(--card2);border-radius:8px;padding:6px 7px}
+.lv span{display:block;font-size:10.5px;color:var(--mut)}.lv b{font-size:13.5px;font-variant-numeric:tabular-nums}
+.sub{color:var(--mut);font-size:12px;margin-top:8px;line-height:1.5}
+.kite{display:flex;gap:8px;margin-top:10px}
+.kb{flex:1;border:0;border-radius:9px;padding:9px;font-weight:700;font-size:13.5px;cursor:pointer}
+.kb.BUY{background:var(--up);color:#06210f}.kb.SELL{background:var(--dn);color:#2a0705}.kb.sl{background:var(--card2);color:var(--fg);border:1px solid var(--line)}
+.links{display:flex;gap:14px;margin-top:8px;font-size:12.5px}.links a{color:var(--acc);text-decoration:none}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:13px;color:var(--mut)}
+summary{color:var(--fg);font-weight:600;cursor:pointer}
+details li{margin:4px 0}
+.empty{text-align:center;color:var(--mut);padding:40px 10px}
+.foot{color:var(--mut);font-size:11.5px;text-align:center;margin-top:16px}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--fg);width:min(92vw,440px);padding:16px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h2{margin:0 0 6px;font-size:17px}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+input[type=text],input[type=password]{width:100%;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font-size:14px}
+.hint{font-size:11.5px;color:var(--mut);margin-top:4px;line-height:1.45}
+.dlgbtns{display:flex;gap:8px;margin-top:16px}
+.check{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Intraday Screener</h1>
+    <span id="mode" class="badge">-</span>
+    <button class="iconbtn" id="setbtn" aria-label="Settings">&#9881;</button>
+  </div>
+  <div class="meta" id="meta">Loading…</div>
+  <div class="scanbar">
+    <button class="btn" id="refresh">&#8635; Refresh</button>
+    <button class="btn primary" id="scan">&#9889; Scan now</button>
+  </div>
+  <div class="status" id="status"></div>
+</header>
+
+<main>
+  <div id="banners"></div>
+  <div class="stats" id="stats"></div>
+  <details>
+    <summary>Trading rules</summary>
+    <ul>
+      <li><b>BUY above X</b>: buy only when a 5-min candle closes above X while price is above VWAP. <b>SELL below X</b>: the mirror for shorts.</li>
+      <li><b>WAIT for pullback</b>: the breakout already happened - don't chase. Enter only if price comes back to VWAP and then crosses X.</li>
+      <li><b>SKIP</b>: don't trade it today.</li>
+      <li>Place the stop-loss at <b>Stop</b> straight after entry. Book at <b>Target</b>. Trade exactly <b>Qty</b> shares.</li>
+      <li>One position at a time, max 3 trades a day. Stop for the day after 2 losses in a row or Rs 500.</li>
+      <li>No new entries after 2:00 PM. Exit everything by 3:10 PM. Best entries are before 11:00 AM.</li>
+      <li><b>Kite buttons</b>: BUY/SELL opens Kite with the entry pre-filled (stop-limit at Entry, max 0.5% past it, MIS). On WAIT-for-pullback cards it is a LIMIT order at Entry, which fills only if price comes back to that level. Press <b>SL</b> only after the entry has filled. Place the target yourself and cancel the other exit when one fills.</li>
+    </ul>
+  </details>
+  <div class="chips" id="chips"></div>
+  <div id="list"><div class="empty">Loading the latest scan…</div></div>
+  <div class="foot">Data: Yahoo Finance, a few minutes behind the market. Educational tool, not investment advice.</div>
+</main>
+
+<dialog id="dlg">
+  <h2>Settings</h2>
+  <div class="hint">Saved only on this phone.</div>
+  <label for="tok">GitHub token (for Scan now)</label>
+  <input type="password" id="tok" autocomplete="off" placeholder="github_pat_…">
+  <div class="hint">Fine-grained token for this repository only, with Actions: Read and write.</div>
+  <label for="kak">Kite api_key (optional)</label>
+  <input type="text" id="kak" autocomplete="off" placeholder="from developers.kite.trade">
+  <div class="hint">Only the api_key - never the api_secret. Turns on the Kite BUY/SELL and SL buttons.</div>
+  <div class="check"><input type="checkbox" id="auto"><label for="auto" style="margin:0">Auto-refresh every 2 minutes while open</label></div>
+  <div class="dlgbtns"><button class="btn" id="cancel">Cancel</button><button class="btn primary" id="save">Save</button></div>
+</dialog>
+
+<form id="kf" method="post" action="https://kite.zerodha.com/connect/basket" target="_blank" style="display:none">
+  <input type="hidden" name="api_key" id="kfk"><input type="hidden" name="data" id="kfd">
+</form>
+
+<script>
+const REPO = "SavinTambe/intraday-screener";
+const WORKFLOW = "scan.yml";
+const $ = id => document.getElementById(id);
+const LS = {
+  get(k, d = "") { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+let DATA = null, FILTER = "trade", AUTO_T = null, POLL_T = null;
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = (v, d = 2) => (v === null || v === undefined || v === "" || isNaN(v)) ? "-" : Number(v).toLocaleString("en-IN", {minimumFractionDigits: d, maximumFractionDigits: d});
+const int = v => (v === null || v === undefined || isNaN(v)) ? "-" : Math.round(v).toLocaleString("en-IN");
+const sgn = v => (v === null || v === undefined || isNaN(v)) ? "-" : (v > 0 ? "+" : "") + Number(v).toFixed(2) + "%";
+
+function ageText(iso) {
+  if (!iso) return "";
+  const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (m < 1) return "just now";
+  if (m < 60) return m + " min ago";
+  const h = Math.floor(m / 60);
+  return h < 24 ? h + " h " + (m % 60) + " min ago" : Math.floor(h / 24) + " day(s) ago";
+}
+function marketOpenIST() {
+  const n = new Date(Date.now() + (330 + new Date().getTimezoneOffset()) * 60000);
+  const d = n.getDay(), t = n.getHours() * 60 + n.getMinutes();
+  return d >= 1 && d <= 5 && t >= 555 && t <= 930;
+}
+function status(msg, cls = "") { $("status").className = "status " + cls; $("status").innerHTML = msg; }
+
+async function load(quiet) {
+  try {
+    const r = await fetch("data/latest.json?t=" + Date.now(), {cache: "no-store"});
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    DATA = await r.json();
+    render();
+    if (!quiet) status("Updated " + new Date().toLocaleTimeString("en-IN", {hour: "2-digit", minute: "2-digit"}), "ok");
+    return DATA;
+  } catch (e) {
+    if (!quiet) status("Couldn't load results (" + esc(e.message) + "). Check your internet.", "err");
+    return null;
+  }
+}
+
+function actionClass(a) {
+  a = String(a || "");
+  if (a.startsWith("BUY")) return "buy";
+  if (a.startsWith("SELL")) return "sell";
+  if (a.startsWith("WAIT")) return "wait";
+  return "skip";
+}
+
+function render() {
+  const d = DATA || {}, ctx = d.ctx || {}, live = d.mode === "live";
+  $("mode").textContent = live ? "LIVE" : (d.mode ? "WATCHLIST" : "-");
+  $("mode").className = "badge" + (live ? " live" : "");
+  $("meta").innerHTML = d.generated ? `Scan <b>${esc(d.generated_text)}</b> · ${ageText(d.generated)}` +
+    (live && ctx.as_of ? `<br>Last candle: ${esc(ctx.as_of)}` : "") +
+    (!live && ctx.data_date ? `<br>Prices up to ${esc(ctx.data_date)} · NSE bhavcopy: ${esc(ctx.bhav || "-")}` : "") : "No scan yet";
+
+  let b = "";
+  if (d.ok === false) b += `<div class="banner err">Last scan failed${d.error_time ? " at " + esc(d.error_time) : ""}: ${esc(d.error || "unknown error")}. ${d.rows && d.rows.length ? "Showing the previous result below." : ""} Tap Scan now to retry.</div>`;
+  if (ctx.note) b += `<div class="banner warn">${esc(ctx.note)}</div>`;
+  if (live && d.generated && marketOpenIST() && (Date.now() - new Date(d.generated)) > 20 * 60000)
+    b += `<div class="banner warn">This scan is ${ageText(d.generated)}. Tap Scan now for fresh levels.</div>`;
+  $("banners").innerHTML = b;
+
+  const s = d.settings || {};
+  $("stats").innerHTML = live ? `
+    <div class="stat"><span>Nifty</span><b class="${ctx.market === "Bullish" ? "up" : ctx.market === "Bearish" ? "dn" : ""}">${esc(ctx.market || "-")} ${ctx.nifty_chg != null ? sgn(ctx.nifty_chg) : ""}</b></div>
+    <div class="stat"><span>In play</span><b>${int(ctx.in_play)} / ${int(ctx.scanned)}</b></div>
+    <div class="stat"><span>Risk / trade</span><b>Rs ${int(s.risk_per_trade)}</b></div>` : `
+    <div class="stat"><span>Stocks</span><b>${(d.rows || []).length}</b></div>
+    <div class="stat"><span>Capital</span><b>Rs ${int(s.capital)}</b></div>
+    <div class="stat"><span>Risk / trade</span><b>Rs ${int(s.risk_per_trade)}</b></div>`;
+
+  const rows = d.rows || [];
+  const groups = live ? [["trade", "BUY / SELL"], ["wait", "WAIT"], ["skip", "SKIP"], ["all", "All"]] : [["all", "All"]];
+  if (!live) FILTER = "all";
+  if (live && FILTER === "trade" && !rows.some(r => ["buy", "sell"].includes(actionClass(r.Action)))) FILTER = "all";
+  const count = k => k === "all" ? rows.length : rows.filter(r => k === "trade" ? ["buy", "sell"].includes(actionClass(r.Action)) : actionClass(r.Action) === k).length;
+  $("chips").innerHTML = groups.map(([k, t]) => `<button class="chip ${FILTER === k ? "on" : ""}" data-f="${k}">${t} (${count(k)})</button>`).join("");
+  $("chips").querySelectorAll(".chip").forEach(c => c.onclick = () => { FILTER = c.dataset.f; render(); });
+
+  const shown = rows.filter(r => FILTER === "all" || (FILTER === "trade" ? ["buy", "sell"].includes(actionClass(r.Action)) : actionClass(r.Action) === FILTER));
+  if (!shown.length) { $("list").innerHTML = `<div class="empty">${rows.length ? "Nothing in this group." : "No stocks passed the filters in this scan."}</div>`; return; }
+  const key = LS.get("kite_key");
+  $("list").innerHTML = shown.map((r, i) => live ? liveCard(r, key) : wlCard(r)).join("");
+  $("list").querySelectorAll(".kb").forEach(btn => btn.onclick = () => kite(btn));
+}
+
+function liveCard(r, key) {
+  const ac = actionClass(r.Action), chg = r["Chg%"];
+  let kb = "";
+  if (r.kite_entry) {
+    const ke = r.kite_entry, lim = ke.order_type === "LIMIT";
+    kb = key ? `<div class="kite"><button class="kb ${ke.transaction_type}" data-o='${esc(JSON.stringify([ke]))}'>${ke.transaction_type}${lim ? " LIMIT " + num(ke.price) : " in Kite"}</button>
+                <button class="kb sl" data-o='${esc(JSON.stringify([r.kite_sl]))}'>SL (after fill)</button></div>`
+             : `<div class="sub">Add your Kite api_key in &#9881; Settings for one-tap orders.</div>`;
+  }
+  const lv = r.Entry != null ? `<div class="lv">
+      <div><span>Entry</span><b>${num(r.Entry)}</b></div><div><span>Stop</span><b>${num(r.Stop)}</b></div>
+      <div><span>Target</span><b>${num(r.Target)}</b></div><div><span>Qty</span><b>${int(r.Qty)}</b></div></div>` : "";
+  return `<div class="card">
+    <div class="row1"><span class="rank">${int(r.Rank)}</span><a class="sym" href="${esc(r.chart)}" target="_blank" rel="noopener">${esc(r.Symbol)}</a>
+      <span class="mut" style="font-size:13px">${num(r.LTP)}</span><span class="chg ${chg > 0 ? "up" : chg < 0 ? "dn" : ""}">${sgn(chg)}</span></div>
+    <div class="action ${ac}">${esc(r.Action)}</div>
+    ${lv}
+    <div class="sub">${r["Risk Rs"] != null ? `Risk Rs ${int(r["Risk Rs"])} · Reward Rs ${int(r["Reward Rs"])} · ` : ""}${esc(r.Setup || "")}${r.Setup ? " · " : ""}RVOL ${num(r.RVOL)} · VWAP ${num(r.VWAP)} · OR ${num(r["OR%"], 1)}%${r.Tags ? "<br>" + esc(r.Tags) : ""}</div>
+    ${kb}
+    <div class="links"><a href="${esc(r.chart)}" target="_blank" rel="noopener">Kite chart</a><a href="${esc(r.tv)}" target="_blank" rel="noopener">TradingView</a></div>
+  </div>`;
+}
+
+function wlCard(r) {
+  const chg = r["Chg%"];
+  return `<div class="card">
+    <div class="row1"><span class="rank">${int(r.Rank)}</span><a class="sym" href="${esc(r.chart)}" target="_blank" rel="noopener">${esc(r.Symbol)}</a>
+      <span class="mut" style="font-size:13px">${num(r.Close)}</span><span class="chg ${chg > 0 ? "up" : chg < 0 ? "dn" : ""}">${sgn(chg)}</span></div>
+    <div class="lv" style="margin-top:8px">
+      <div><span>Long above</span><b class="up">${num(r["Long above"])}</b></div><div><span>Short below</span><b class="dn">${num(r["Short below"])}</b></div>
+      <div><span>RVOL</span><b>${num(r["RVOL(1D)"])}</b></div><div><span>Deliv%</span><b>${num(r["Deliv%"], 1)}</b></div></div>
+    <div class="sub">ATR ${num(r["ATR%"])}% · Max qty ${int(r["Max qty"])} · ${esc(r.Trend || "")} · Score ${int(r.Score)}${r.Tags ? "<br>" + esc(r.Tags) : ""}</div>
+    <div class="links"><a href="${esc(r.chart)}" target="_blank" rel="noopener">Kite chart</a><a href="${esc(r.tv)}" target="_blank" rel="noopener">TradingView</a></div>
+  </div>`;
+}
+
+function kite(btn) {
+  const key = LS.get("kite_key");
+  if (!key) { openSettings(); return; }
+  $("kfk").value = key; $("kfd").value = btn.dataset.o; $("kf").submit();
+}
+
+async function scanNow() {
+  const tok = LS.get("gh_token");
+  if (!tok) { status("Add your GitHub token in &#9881; Settings to use Scan now.", "err"); openSettings(); return; }
+  const btn = $("scan"); btn.disabled = true;
+  const started = Date.now();
+  status("Starting scan…");
+  try {
+    const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW}/dispatches`, {
+      method: "POST",
+      headers: {"Accept": "application/vnd.github+json", "Authorization": "Bearer " + tok, "X-GitHub-Api-Version": "2022-11-28"},
+      body: JSON.stringify({ref: "main", inputs: {mode: "auto"}})
+    });
+    if (r.status !== 204) {
+      const msg = r.status === 401 ? "token is wrong or expired" : r.status === 403 ? "token lacks Actions: Read and write" : r.status === 404 ? "token can't see this repository" : "GitHub said " + r.status;
+      throw new Error(msg);
+    }
+  } catch (e) { status("Scan not started: " + esc(e.message) + ".", "err"); btn.disabled = false; return; }
+
+  clearInterval(POLL_T);
+  const tick = async () => {
+    const secs = Math.round((Date.now() - started) / 1000);
+    status(`Scanning on GitHub… ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")} (usually 2-4 min). You can leave the app open.`);
+    const d = await load(true);
+    const t = d ? Math.max(Date.parse(d.generated || 0) || 0, Date.parse(d.error_at || 0) || 0) : 0;
+    if (t > started - 30000) {
+      clearInterval(POLL_T); btn.disabled = false;
+      status(d.ok === false ? "Scan finished with an error - see the message above." : "Fresh scan loaded.", d.ok === false ? "err" : "ok");
+      try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
+      return;
+    }
+    if (secs > 420) {
+      clearInterval(POLL_T); btn.disabled = false;
+      const run = await lastRun(tok);
+      status("No new result after 7 min" + (run ? ` - GitHub run status: ${esc(run)}` : "") + ". Try Refresh in a minute.", "err");
+    }
+  };
+  POLL_T = setInterval(tick, 15000); setTimeout(tick, 4000);
+}
+
+async function lastRun(tok) {
+  try {
+    const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW}/runs?per_page=1`, {headers: {"Accept": "application/vnd.github+json", "Authorization": "Bearer " + tok}});
+    const j = await r.json(); const x = (j.workflow_runs || [])[0];
+    return x ? (x.conclusion || x.status) : "";
+  } catch (e) { return ""; }
+}
+
+function openSettings() {
+  $("tok").value = LS.get("gh_token"); $("kak").value = LS.get("kite_key");
+  $("auto").checked = LS.get("auto", "1") === "1";
+  $("dlg").showModal();
+}
+$("setbtn").onclick = openSettings;
+$("cancel").onclick = () => $("dlg").close();
+$("save").onclick = () => {
+  LS.set("gh_token", $("tok").value.trim()); LS.set("kite_key", $("kak").value.trim());
+  LS.set("auto", $("auto").checked ? "1" : "0"); $("dlg").close(); setupAuto(); render();
+};
+$("refresh").onclick = () => { status("Loading…"); load(); };
+$("scan").onclick = scanNow;
+
+function setupAuto() {
+  clearInterval(AUTO_T);
+  if (LS.get("auto", "1") === "1") AUTO_T = setInterval(() => { if (!document.hidden) load(true); }, 120000);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(true); });
+setInterval(() => { if (DATA && !$("dlg").open) render(); }, 60000);
+setupAuto(); load();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
